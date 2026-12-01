@@ -4,7 +4,7 @@
 |---|---|---|---|
 | `stage1_xgboost_v1.joblib` | 1 | Ali | sklearn Pipeline: one-hot encoder + XGBoost. Input: 12 BCSC codes. |
 | `stage2_svm_v1.pkl` | 2 | Salman | sklearn Pipeline: imputer + RobustScaler + SVM. Input: 33 columns (30 raw + 3 engineered, computed by the server). |
-| `stage1_5_efficientnet_v1.onnx` | 1.5 | Hunza | NOT in this zip yet. Export steps: `docs/STAGE1_5_HANDOFF.md`. |
+| `stage1_5_efficientnet_v1.onnx` | 1.5 | Hunza | Included; SHA-256 is recorded in `model_config.json`. Export and validation notes: `docs/STAGE1_5_HANDOFF.md`. |
 
 Both pickles were created with **scikit-learn 1.6.1** and NumPy 2.x, so `requirements.txt` pins them.
 Pickle files run code when loaded: only ever load files from your own repository.

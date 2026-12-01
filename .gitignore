@@ -4,8 +4,9 @@ __pycache__/
 .env
 .venv/
 # The two small tabular models (<1 MB each) ARE committed so the API works offline.
-# Large files stay out of Git (they live on Hugging Face):
+# Large training exports stay out of Git (they live on Hugging Face). The runtime ONNX model is included:
 *.onnx
+!models/stage1_5_efficientnet_v1.onnx
 *.keras
 *.h5
 *.pt

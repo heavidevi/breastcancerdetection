@@ -20,7 +20,7 @@
     "enabled": true,
     "model_file": "stage1_5_efficientnet_v1.onnx",
     "version": "stage1_5-efficientnet-v1",
-    "sha256": null,
+    "sha256": "7407c586d84e308e290966fcbd9930af0ce5ddcd39e325f1ecdfacec7c289e21",
     "hf_url": null,
     "preprocessing": "raw_0_255",
     "output": "sigmoid",

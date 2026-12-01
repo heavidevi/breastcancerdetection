@@ -1,14 +1,16 @@
 # Stage 1.5 Handoff (Hunza)
 
-The backend is ready for the imaging model, but the ONNX file is not inside the zip.
-The route `POST /api/predict_stage1_5` is tested with a small stand-in ONNX file; it has **never run your EfficientNet**.
+The ONNX file is now present at `models/stage1_5_efficientnet_v1.onnx`, with its SHA-256 recorded in `model_config.json`.
+The route `POST /api/predict_stage1_5` has previously been tested with a small stand-in ONNX file. The actual model
+artifact still needs an inference comparison against the validation images described below before its API predictions
+can be considered verified.
 
 **Confirmed by Hunza from `efficientnet.py` (already written into `models/model_config.json`):**
 image size 224x224 (`tf.image.resize`), grayscale decoded and copied to 3 channels, no `/255` and no ImageNet mean/std (EfficientNet rescales inside),
 one sigmoid output, malignant = label 1, trained on **full mammograms**. Keras vs ONNX check (Step 3) done on 20 validation images: max difference 2.09e-05.
 Validation threshold for malignant recall >= 0.95: **0.20543016** (recall 0.951, precision 0.463, specificity 0.178, TN 49, FP 227, FN 10, TP 196).
 
-**What is left:** put `stage1_5_efficientnet_v1.onnx` in `models/` (local) or upload it to Hugging Face and set `"hf_url"` and `"sha256"` (Step 4).
+**What is left:** verify this supplied ONNX artifact against the Keras model on the validation images in Step 3. For remote deployments, upload the verified file and set `"hf_url"` (its checksum is already configured locally).
 
 The API preprocessing copies the training loader: grayscale decode, TensorFlow-style bilinear resize to 224x224 (no antialiasing), gray copied to 3 channels, 0-255 values.
 Pillow's own resize antialiases and gives different pixels for a large mammogram, so the backend uses its own `tf_bilinear` resize, checked against `tf.image.resize`.

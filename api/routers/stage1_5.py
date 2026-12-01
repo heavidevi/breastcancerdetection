@@ -1,5 +1,6 @@
 """POST /api/predict_stage1_5  — mammogram image (multipart upload)."""
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from api.dependencies import artifacts
 from api.schemas import ImagingResponse
@@ -19,11 +20,17 @@ async def predict_stage1_5(file: UploadFile = File(..., description="PNG or JPEG
                                  + artifacts["errors"].get("stage1_5", "not configured"))
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(415, f"Unsupported file type {file.content_type!r}. Upload a PNG or JPEG.")
-    data = await file.read()
-    if len(data) > MAX_IMAGE_MB * 1024 * 1024:
-        raise HTTPException(413, f"Image larger than {MAX_IMAGE_MB:g} MB.")
+    limit = int(MAX_IMAGE_MB * 1024 * 1024)
+    chunks = bytearray()
+    while True:
+        chunk = await file.read(min(1024 * 1024, limit + 1 - len(chunks)))
+        if not chunk:
+            break
+        chunks.extend(chunk)
+        if len(chunks) > limit:
+            raise HTTPException(413, f"Image larger than {MAX_IMAGE_MB:g} MB.")
     try:
-        prob = model.predict_malignant_probability(data)
+        prob = await run_in_threadpool(model.predict_malignant_probability, bytes(chunks))
     except BadImage as e:
         raise HTTPException(422, str(e))
 

@@ -51,11 +51,12 @@ Never present a flag as a diagnosis.
 ### `GET /api/health`
 ```json
 { "status": "ok",
-  "models_loaded": { "stage1": true, "stage2": true, "stage1_5": false },
-  "errors": { "stage1_5": "FileNotFoundError: models/stage1_5_efficientnet_v1.onnx not found and no download URL set" },
+  "ready": true,
+  "models_loaded": { "stage1": true, "stage2": true, "stage1_5": true },
+  "errors": {},
   "sklearn_version": "1.6.1" }
 ```
-`models_loaded.stage1_5 = false` means the image step should be hidden or shown as "coming soon".
+`status` is `degraded` and `ready` is false if any configured model fails to load. Inspect `errors` for details.
 
 ### `GET /api/meta/stage1-options`
 Returns 13 entries (`sex` plus the 12 questions). Build one dropdown per entry.

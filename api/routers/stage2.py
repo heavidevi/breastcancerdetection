@@ -25,6 +25,8 @@ def predict_stage2(payload: Stage2Request):
 
     scaler = model.named_steps["scaler"]
     warnings = validation.stage2_range_warnings(raw.iloc[0], scaler.center_[:30], scaler.scale_[:30], RAW_FEATURES)
+    if cfg["threshold_source"] == "PLACEHOLDER":
+        warnings.append("The Stage 2 decision threshold is a placeholder; treat this flag as demo-only.")
 
     return PredictionResponse(
         stage="stage2",

@@ -5,7 +5,7 @@ Three-stage decision-support API for a university project. It is **not** a diagn
 | Stage | Route | Model | Input | Status |
 |---|---|---|---|---|
 | 1 | `POST /api/predict_stage1` | XGBoost pipeline (Ali), BCSC Risk Estimation data | 12 questionnaire codes + sex | live |
-| 1.5 | `POST /api/predict_stage1_5` | EfficientNet (Hunza), exported to ONNX | full mammogram upload | **needs `models/stage1_5_efficientnet_v1.onnx`** (503 until it is there) |
+| 1.5 | `POST /api/predict_stage1_5` | EfficientNet (Hunza), exported to ONNX | full mammogram upload | available when ONNX Runtime is installed |
 | 2 | `POST /api/predict_stage2` | SVM pipeline (Salman), WDBC data | 30 FNA measurements | live |
 
 Frontend developers: read **`docs/ROUTES.md`**. Hunza: read **`docs/STAGE1_5_HANDOFF.md`**.
@@ -21,8 +21,8 @@ Then open **http://localhost:8000/** in a browser. That page is the website: thr
 image, lab measurements), with results, warnings and the disclaimer. It talks to the API on the same address, so there is
 nothing else to start and no CORS or environment setup.
 
-* To enable the image step, put Hunza's file at `models/stage1_5_efficientnet_v1.onnx` and restart.
-  The page shows which models loaded at the top. Without the file, step 2 says it is not available and the rest works.
+* The ONNX image model is included at `models/stage1_5_efficientnet_v1.onnx`. The page shows which models loaded at the top.
+  The health endpoint reports `degraded` if any configured model fails to load.
 * API docs with a "try it" button: http://localhost:8000/docs . Model status: http://localhost:8000/api/health
 * Use Python 3.11 or 3.12 (tested on 3.12; the pinned scikit-learn 1.6.1 matches the version the models were saved with).
 * The page is one file, `static/index.html`. Edit it freely. A separate Next.js frontend is optional; build it from `docs/ROUTES.md`.
@@ -45,7 +45,7 @@ The pytest suite, the Postman collection and the web page (in a simulated browse
 * **Replace the two PLACEHOLDER thresholds** (Stage 1: 0.01, Stage 2: 0.30) with the values tuned in the notebooks
   (recall targets: Stage 1 and 1.5 >= 0.95, Stage 2 >= 0.98), or set `STAGE1_THRESHOLD`, `STAGE2_THRESHOLD`, `STAGE1_5_THRESHOLD`.
   Until then those two responses say `"threshold_source": "PLACEHOLDER"`.
-* `.env.example` lists the optional environment variables (`CORS_ORIGINS`, `MAX_IMAGE_MB`, `HF_TOKEN`, ...).
+* Copy `.env.example` to `.env` to use optional local settings (`CORS_ORIGINS`, `MAX_IMAGE_MB`, `HF_TOKEN`, ...).
 
 ## How models are loaded
 

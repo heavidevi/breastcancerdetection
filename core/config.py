@@ -6,7 +6,10 @@ import json
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 MODELS_DIR = Path(os.getenv("MODELS_DIR", BASE_DIR / "models"))
 CONFIG_PATH = MODELS_DIR / "model_config.json"
 

@@ -23,6 +23,8 @@ def predict_stage1(payload: Stage1Request):
 
     cfg = artifacts["config"]["stage1"]
     row, warnings = validation.normalize_stage1(payload.model_dump())
+    if cfg["threshold_source"] == "PLACEHOLDER":
+        warnings.append("The Stage 1 decision threshold is a placeholder; treat this flag as demo-only.")
     df = pd.DataFrame([row])[list(model.feature_names_in_)]
     prob = float(model.predict_proba(df)[0, 1])
     thr = float(cfg["threshold"])

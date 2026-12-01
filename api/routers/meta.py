@@ -12,7 +12,9 @@ router = APIRouter()
 @router.get("/health", tags=["Meta"])
 def health():
     loaded = {s: artifacts[s] is not None for s in ("stage1", "stage2", "stage1_5")}
-    return {"status": "ok", "models_loaded": loaded, "errors": artifacts["errors"],
+    ready = all(loaded.values())
+    return {"status": "ok" if ready else "degraded", "ready": ready,
+            "models_loaded": loaded, "errors": artifacts["errors"],
             "sklearn_version": sklearn.__version__}
 
 
