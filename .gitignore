@@ -3,6 +3,8 @@ __pycache__/
 .pytest_cache/
 .env
 .venv/
+# Keep local research notebooks and related files out of Git.
+/notebooks/
 # The two small tabular models (<1 MB each) ARE committed so the API works offline.
 # Large training exports stay out of Git (they live on Hugging Face). The runtime ONNX model is included:
 *.onnx
