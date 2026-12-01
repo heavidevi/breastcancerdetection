@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.venv/
+# The two small tabular models (<1 MB each) ARE committed so the API works offline.
+# Large files stay out of Git (they live on Hugging Face):
+*.onnx
+*.keras
+*.h5
+*.pt

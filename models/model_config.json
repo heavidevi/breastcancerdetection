@@ -1,0 +1,48 @@
+{
+  "_readme": "Per-model settings. Replace every threshold marked PLACEHOLDER with the value chosen in the training notebook (Ali: recall >= 0.95, Salman: recall >= 0.98, Hunza: recall >= 0.95). Environment variables STAGE1_THRESHOLD / STAGE2_THRESHOLD / STAGE1_5_THRESHOLD override these.",
+  "stage1": {
+    "model_file": "stage1_xgboost_v1.joblib",
+    "version": "stage1-xgboost-v1",
+    "sha256": "4898626ac86ed0a13119c6eecf6413f13497d894c9f997b0d4c9c1597626e745",
+    "hf_url": "https://huggingface.co/heavidevi/BreastCancerProject/resolve/main/stage1_xgboost_v1.joblib",
+    "threshold": 0.01,
+    "threshold_source": "PLACEHOLDER"
+  },
+  "stage2": {
+    "model_file": "stage2_svm_v1.pkl",
+    "version": "stage2-svm-v1",
+    "sha256": "8e57650959d7a3823a80d61ba4a524b6a026c4d403a050b0e61af30437119056",
+    "hf_url": "https://huggingface.co/heavidevi/BreastCancerProject/resolve/main/stage2_svm_v1.pkl",
+    "threshold": 0.3,
+    "threshold_source": "PLACEHOLDER"
+  },
+  "stage1_5": {
+    "enabled": true,
+    "model_file": "stage1_5_efficientnet_v1.onnx",
+    "version": "stage1_5-efficientnet-v1",
+    "sha256": null,
+    "hf_url": null,
+    "preprocessing": "raw_0_255",
+    "output": "sigmoid",
+    "malignant_index": 1,
+    "input_size": [
+      224,
+      224
+    ],
+    "threshold": 0.20543016,
+    "threshold_source": "notebook",
+    "_note": "Confirmed by Hunza: 224x224, no /255 and no ImageNet mean/std (EfficientNet rescales inside), single sigmoid unit, malignant = 1, trained on FULL mammograms. Training used tf.image.resize.",
+    "resize": "tf_bilinear",
+    "validation": {
+      "note": "threshold chosen on the validation set for malignant recall >= 0.95 (Hunza's notebook)",
+      "recall": 0.951,
+      "precision": 0.463,
+      "specificity": 0.178,
+      "TN": 49,
+      "FP": 227,
+      "FN": 10,
+      "TP": 196
+    }
+  },
+  "borderline_fraction": 0.2
+}

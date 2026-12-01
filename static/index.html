@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast Cancer Risk Screening - Demo</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c1f26; --muted:#5d6472; --line:#dfe2e8; --accent:#2457d6;
+          --ok:#176b3a; --okbg:#e3f4ea; --warn:#8a5a00; --warnbg:#fff3d6; --bad:#a3262a; --badbg:#fde6e6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161a; --card:#1d2026; --text:#e8eaef; --muted:#a0a7b4; --line:#323744; --accent:#6c93ff;
+            --ok:#7bd69b; --okbg:#173325; --warn:#f0c05a; --warnbg:#3a2e10; --bad:#ff8e91; --badbg:#3d1c1e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 14px; font-size: .92rem; }
+  .banner { background: var(--warnbg); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: .9rem; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 14px; margin: 12px 0; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 3px; }
+  select, input[type=number], input[type=file] { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font-size: .95rem; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font-size: .95rem; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .status { font-size: .85rem; color: var(--muted); }
+  .result { margin-top: 14px; border-radius: 10px; padding: 12px 14px; }
+  .result.high { background: var(--okbg); } .result.border { background: var(--warnbg); } .result.low { background: var(--badbg); }
+  .result.err { background: var(--badbg); color: var(--bad); }
+  .flag { font-weight: 700; font-size: 1.05rem; }
+  .chip { display:inline-block; font-size:.75rem; padding:2px 8px; border-radius: 999px; border:1px solid currentColor; margin-left:6px; }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin-top: 8px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  ul { margin: 6px 0 0 18px; padding: 0; }
+  .small { font-size: .8rem; color: var(--muted); }
+  .next { margin-top: 8px; font-weight: 600; }
+  img.preview { max-width: 220px; max-height: 220px; border-radius: 8px; border: 1px solid var(--line); display:block; margin-top:8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Breast Cancer Risk Screening</h1>
+  <p class="sub">Three-step decision-support demo: risk factors, then a mammogram image, then lab cell measurements.</p>
+  <div class="banner"><strong>Student research project. Not a diagnosis.</strong> Results must not replace review by a qualified clinician.</div>
+  <p class="status" id="serverStatus">Checking server...</p>
+
+  <!-- STEP 1 -->
+  <section class="card" id="card1">
+    <h2>Step 1: Risk-factor screening</h2>
+    <p class="sub">Answer from the patient interview. Choose "Unknown" when you do not know.</p>
+    <div class="grid" id="stage1Fields"></div>
+    <div class="row">
+      <button id="btn1">Check risk</button>
+      <button class="secondary" id="fill1" type="button">Fill example</button>
+    </div>
+    <div id="out1"></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card" id="card2">
+    <h2>Step 2: Mammogram image</h2>
+    <p class="sub"><strong>This model was trained on full mammogram images. Upload a full mammogram, not a cropped lesion.</strong> (8-bit PNG or JPEG)</p>
+    <input type="file" id="imgFile" accept="image/png,image/jpeg">
+    <img id="imgPreview" class="preview hidden" alt="preview">
+    <div class="row" style="margin-top:10px"><button id="btn2">Analyse image</button></div>
+    <div id="out2"></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card" id="card3">
+    <h2>Step 3: Cell measurements (from the lab report)</h2>
+    <p class="sub">The 30 measurements of a needle-sample report. This step is for clinicians.</p>
+    <div class="row">
+      <button class="secondary" id="fillMal" type="button">Load example A</button>
+      <button class="secondary" id="fillBen" type="button">Load example B</button>
+      <button class="secondary" id="clear3" type="button">Clear</button>
+    </div>
+    <div class="grid" id="stage2Fields"></div>
+    <div class="row"><button id="btn3">Analyse measurements</button></div>
+    <div id="out3"></div>
+  </section>
+</main>
+
+<script>
+const EXAMPLES = {"malignant": {"radius_mean": 17.99, "texture_mean": 10.38, "perimeter_mean": 122.8, "area_mean": 1001.0, "smoothness_mean": 0.1184, "compactness_mean": 0.2776, "concavity_mean": 0.3001, "concave_points_mean": 0.1471, "symmetry_mean": 0.2419, "fractal_dimension_mean": 0.07871, "radius_se": 1.095, "texture_se": 0.9053, "perimeter_se": 8.589, "area_se": 153.4, "smoothness_se": 0.006399, "compactness_se": 0.04904, "concavity_se": 0.05373, "concave_points_se": 0.01587, "symmetry_se": 0.03003, "fractal_dimension_se": 0.006193, "radius_worst": 25.38, "texture_worst": 17.33, "perimeter_worst": 184.6, "area_worst": 2019.0, "smoothness_worst": 0.1622, "compactness_worst": 0.6656, "concavity_worst": 0.7119, "concave_points_worst": 0.2654, "symmetry_worst": 0.4601, "fractal_dimension_worst": 0.1189}, "benign": {"radius_mean": 13.54, "texture_mean": 14.36, "perimeter_mean": 87.46, "area_mean": 566.3, "smoothness_mean": 0.09779, "compactness_mean": 0.08129, "concavity_mean": 0.06664, "concave_points_mean": 0.04781, "symmetry_mean": 0.1885, "fractal_dimension_mean": 0.05766, "radius_se": 0.2699, "texture_se": 0.7886, "perimeter_se": 2.058, "area_se": 23.56, "smoothness_se": 0.008462, "compactness_se": 0.0146, "concavity_se": 0.02387, "concave_points_se": 0.01315, "symmetry_se": 0.0198, "fractal_dimension_se": 0.0023, "radius_worst": 15.11, "texture_worst": 19.26, "perimeter_worst": 99.7, "area_worst": 711.2, "smoothness_worst": 0.144, "compactness_worst": 0.1773, "concavity_worst": 0.239, "concave_points_worst": 0.1288, "symmetry_worst": 0.2977, "fractal_dimension_worst": 0.07259}};
+const STAGE1_EXAMPLE = {sex:"female", menopaus:"1", agegrp:"7", density:"3", race:"1", Hispanic:"0", bmi:"2",
+  agefirst:"0", nrelbc:"1", brstproc:"0", lastmamm:"0", surgmeno:"0", hrt:"0"};
+const $ = (id) => document.getElementById(id);
+let stage1Fields = [];   // field names in order
+let stage2Fields = [];
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+async function api(path, options) {
+  let res;
+  try { res = await fetch(path, options); }
+  catch (e) { throw {detail: "Cannot reach the server. Is it running?"}; }
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = {detail: "Unexpected reply from the server (status " + res.status + ")."}; }
+  if (!res.ok) throw data;
+  return data;
+}
+
+function renderError(el, err) {
+  let html = "<strong>" + esc(err.detail || "Something went wrong") + "</strong>";
+  if (err.errors && err.errors.length) {
+    html += "<ul>" + err.errors.map(e => "<li>" + esc(e.field) + ": " + esc(e.message) + "</li>").join("") + "</ul>";
+  }
+  el.innerHTML = '<div class="result err">' + html + "</div>";
+}
+
+function renderResult(el, d, nextText) {
+  const bandClass = d.confidence_band === "high" ? "high" : d.confidence_band === "borderline" ? "border" : "low";
+  const bandText = {high: "confident", borderline: "borderline", low_confidence_review_needed: "low confidence - review needed"}[d.confidence_band];
+  let html = '<div class="result ' + bandClass + '">';
+  html += '<div class="flag">' + esc(d.flag.replace(/_/g, " ")) + '<span class="chip">' + esc(bandText) + "</span></div>";
+  html += "<div>Model score: " + (d.probability * 100).toFixed(2) + "% (cut-off " + (d.threshold * 100).toFixed(2) + "%)</div>";
+  html += '<div class="small">This score is not the patient\'s chance of having cancer.</div>';
+  if (d.threshold_source === "PLACEHOLDER") {
+    html += '<div class="small">Demo cut-off: the tuned value from the notebook has not been set yet.</div>';
+  }
+  if (d.warnings && d.warnings.length) html += "<ul>" + d.warnings.map(w => "<li>" + esc(w) + "</li>").join("") + "</ul>";
+  if (d.top_drivers && d.top_drivers.length) {
+    html += "<table><tr><th>What mattered most</th><th>Value</th><th>Effect</th></tr>";
+    for (const t of d.top_drivers) {
+      const name = t.question ? t.question : t.feature;
+      const value = t.answer !== undefined ? t.answer : (t.value !== undefined ? t.value : "");
+      html += "<tr><td>" + esc(name) + "</td><td>" + esc(value) + "</td><td>" + esc(t.direction) + "</td></tr>";
+    }
+    html += "</table>";
+  }
+  if (nextText) html += '<div class="next">' + esc(nextText) + "</div>";
+  html += '<div class="small" style="margin-top:8px">Model: ' + esc(d.model_version) + " | " + esc(d.disclaimer) + "</div></div>";
+  el.innerHTML = html;
+}
+
+/* ---------- Step 1 ---------- */
+function buildStage1(options) {
+  const box = $("stage1Fields");
+  box.innerHTML = "";
+  stage1Fields = Object.keys(options);
+  for (const name of stage1Fields) {
+    const o = options[name];
+    const wrap = document.createElement("div");
+    wrap.id = "wrap_" + name;
+    let sel = '<label for="f_' + name + '">' + esc(o.label) + '</label><select id="f_' + name + '"><option value="">Select...</option>';
+    for (const opt of o.options) sel += '<option value="' + esc(opt.code) + '">' + esc(opt.label) + "</option>";
+    wrap.innerHTML = sel + "</select>";
+    box.appendChild(wrap);
+  }
+  $("f_menopaus").addEventListener("change", syncMenopause);
+  syncMenopause();
+}
+function syncMenopause() {
+  const post = $("f_menopaus").value === "1";
+  for (const n of ["surgmeno", "hrt"]) $("wrap_" + n).classList.toggle("hidden", !post);
+}
+function readStage1() {
+  const body = {}, missing = [];
+  for (const name of stage1Fields) {
+    let v = $("f_" + name).value;
+    if ((name === "surgmeno" || name === "hrt") && $("f_menopaus").value !== "1") v = "9";
+    if (v === "") { missing.push(name); continue; }
+    body[name] = name === "sex" ? v : parseInt(v, 10);
+  }
+  return {body, missing};
+}
+$("fill1").onclick = () => {
+  for (const [k, v] of Object.entries(STAGE1_EXAMPLE)) if ($("f_" + k)) $("f_" + k).value = v;
+  syncMenopause();
+};
+$("btn1").onclick = async () => {
+  const out = $("out1"), {body, missing} = readStage1();
+  if (missing.length) { renderError(out, {detail: "Please answer every question.", errors: missing.map(m => ({field: m, message: "not answered"}))}); return; }
+  $("btn1").disabled = true; out.innerHTML = '<p class="small">Working...</p>';
+  try {
+    const d = await api("/api/predict_stage1", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    renderResult(out, d, d.flag.startsWith("HIGH") ? "Next step: mammogram image (Step 2)." : "Routine follow-up is suggested. No further steps from this tool.");
+  } catch (e) { renderError(out, e); } finally { $("btn1").disabled = false; }
+};
+
+/* ---------- Step 2 ---------- */
+$("imgFile").onchange = () => {
+  const f = $("imgFile").files[0], p = $("imgPreview");
+  if (!f) { p.classList.add("hidden"); return; }
+  p.src = URL.createObjectURL(f); p.classList.remove("hidden");
+};
+$("btn2").onclick = async () => {
+  const out = $("out2"), f = $("imgFile").files[0];
+  if (!f) { renderError(out, {detail: "Choose an image file first."}); return; }
+  $("btn2").disabled = true; out.innerHTML = '<p class="small">Working...</p>';
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    const d = await api("/api/predict_stage1_5", {method: "POST", body: fd});
+    renderResult(out, d, d.flag.startsWith("SUSPICIOUS") ? "Next step: lab cell measurements (Step 3)." : "Monitor. No further steps from this tool.");
+  } catch (e) { renderError(out, e); } finally { $("btn2").disabled = false; }
+};
+
+/* ---------- Step 3 ---------- */
+function buildStage2(fields) {
+  stage2Fields = fields;
+  const box = $("stage2Fields");
+  box.innerHTML = "";
+  for (const name of fields) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = '<label for="m_' + name + '">' + esc(name.replace(/_/g, " ")) + '</label><input type="number" step="any" id="m_' + name + '">';
+    box.appendChild(wrap);
+  }
+}
+function fill2(row) { for (const n of stage2Fields) $("m_" + n).value = row ? row[n] : ""; }
+$("fillMal").onclick = () => fill2(EXAMPLES.malignant);
+$("fillBen").onclick = () => fill2(EXAMPLES.benign);
+$("clear3").onclick = () => fill2(null);
+$("btn3").onclick = async () => {
+  const out = $("out3"), body = {}, missing = [];
+  for (const n of stage2Fields) {
+    const raw = $("m_" + n).value;
+    if (raw === "" || isNaN(Number(raw))) missing.push(n); else body[n] = Number(raw);
+  }
+  if (missing.length) { renderError(out, {detail: "Please fill every measurement with a number.", errors: missing.map(m => ({field: m, message: "missing or not a number"}))}); return; }
+  $("btn3").disabled = true; out.innerHTML = '<p class="small">Working...</p>';
+  try {
+    const d = await api("/api/predict_stage2", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    renderResult(out, d, "A pathologist makes the final decision.");
+  } catch (e) { renderError(out, e); } finally { $("btn3").disabled = false; }
+};
+
+/* ---------- start ---------- */
+(async function init() {
+  try {
+    const h = await api("/api/health");
+    const m = h.models_loaded;
+    $("serverStatus").textContent = "Server online. Models loaded: step 1 " + (m.stage1 ? "yes" : "NO") +
+      ", step 2 (image) " + (m.stage1_5 ? "yes" : "NO"  ) + ", step 3 " + (m.stage2 ? "yes" : "NO") + ".";
+  } catch (e) { $("serverStatus").textContent = "Cannot reach the server."; }
+  try { buildStage1(await api("/api/meta/stage1-options")); } catch (e) { $("stage1Fields").textContent = "Could not load the question list."; }
+  try { buildStage2((await api("/api/meta/stage2-fields")).fields); } catch (e) { $("stage2Fields").textContent = "Could not load the field list."; }
+})();
+</script>
+</body>
+</html>

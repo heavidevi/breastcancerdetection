@@ -1,0 +1,14 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+python-multipart>=0.0.9
+numpy>=2.0
+pandas>=2.2
+# MUST match the version the Stage 1 / Stage 2 models were trained with (pickles are version-sensitive)
+scikit-learn==1.6.1
+xgboost>=2.1,<4
+joblib>=1.3
+requests>=2.31
+pillow>=10.0
+# Stage 1.5 runs as an exported ONNX model (small), not TensorFlow
+onnxruntime>=1.18

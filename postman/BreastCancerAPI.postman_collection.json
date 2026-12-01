@@ -1,0 +1,700 @@
+{
+  "info": {
+    "name": "Breast Cancer Risk API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Import this file and the environment file, set baseUrl, then run the collection. Every request has tests."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "highRiskProb",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "0 - Meta",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('status ok', () => pm.expect(j.status).to.eql('ok'));",
+                  "pm.test('tabular models loaded', () => { pm.expect(j.models_loaded.stage1).to.be.true; pm.expect(j.models_loaded.stage2).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Models (versions + thresholds)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('has stage1 and stage2', () => { pm.expect(j).to.have.property('stage1'); pm.expect(j).to.have.property('stage2'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/models",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "models"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Stage 1 form options",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('13 fields incl. sex', () => pm.expect(Object.keys(j).length).to.eql(13));",
+                  "pm.test('agegrp has 10 options', () => pm.expect(j.agegrp.options.length).to.eql(10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meta/stage1-options",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meta",
+                "stage1-options"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Stage 2 field list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('30 raw fields', () => pm.expect(j.fields.length).to.eql(30));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meta/stage2-fields",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meta",
+                "stage2-fields"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - Stage 1 (risk factors)",
+      "item": [
+        {
+          "name": "Stage 1 - higher-risk profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('probability in 0-1', () => pm.expect(j.probability).to.be.within(0, 1));",
+                  "pm.test('flag is valid', () => pm.expect(['HIGH_RISK_REFER_FOR_IMAGING','LOW_RISK_ROUTINE_FOLLOWUP']).to.include(j.flag));",
+                  "pm.test('5 drivers', () => pm.expect(j.top_drivers.length).to.eql(5));",
+                  "pm.test('has model_version + disclaimer', () => { pm.expect(j.model_version).to.be.a('string'); pm.expect(j.disclaimer).to.be.a('string'); });",
+                  "pm.collectionVariables.set('highRiskProb', j.probability);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage1"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sex\": \"female\",\n  \"menopaus\": 1,\n  \"agegrp\": 7,\n  \"density\": 4,\n  \"race\": 1,\n  \"Hispanic\": 0,\n  \"bmi\": 4,\n  \"agefirst\": 1,\n  \"nrelbc\": 2,\n  \"brstproc\": 1,\n  \"lastmamm\": 1,\n  \"surgmeno\": 0,\n  \"hrt\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stage 1 - lower-risk profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('scores lower than the higher-risk profile', () => pm.expect(j.probability).to.be.below(Number(pm.collectionVariables.get('highRiskProb'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage1"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sex\": \"female\",\n  \"menopaus\": 0,\n  \"agegrp\": 2,\n  \"density\": 1,\n  \"race\": 1,\n  \"Hispanic\": 0,\n  \"bmi\": 1,\n  \"agefirst\": 0,\n  \"nrelbc\": 0,\n  \"brstproc\": 0,\n  \"lastmamm\": 0,\n  \"surgmeno\": 9,\n  \"hrt\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stage 1 - premenopausal, surgmeno/hrt auto-set to 9",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('normalised to 9', () => { pm.expect(j.normalized_inputs.surgmeno).to.eql(9); pm.expect(j.normalized_inputs.hrt).to.eql(9); });",
+                  "pm.test('warning present', () => pm.expect(j.warnings.join(' ')).to.include('set to 9'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage1"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sex\": \"female\",\n  \"menopaus\": 0,\n  \"agegrp\": 2,\n  \"density\": 1,\n  \"race\": 1,\n  \"Hispanic\": 0,\n  \"bmi\": 1,\n  \"agefirst\": 0,\n  \"nrelbc\": 0,\n  \"brstproc\": 0,\n  \"lastmamm\": 0,\n  \"surgmeno\": 1,\n  \"hrt\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stage 1 - male is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test('explains why', () => pm.expect(j.detail).to.include('women'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage1"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sex\": \"male\",\n  \"menopaus\": 1,\n  \"agegrp\": 7,\n  \"density\": 4,\n  \"race\": 1,\n  \"Hispanic\": 0,\n  \"bmi\": 4,\n  \"agefirst\": 1,\n  \"nrelbc\": 2,\n  \"brstproc\": 1,\n  \"lastmamm\": 1,\n  \"surgmeno\": 0,\n  \"hrt\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stage 1 - invalid code is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test('names the bad field', () => pm.expect(j.errors.map(e => e.field)).to.include('agegrp'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage1"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sex\": \"female\",\n  \"menopaus\": 1,\n  \"agegrp\": 11,\n  \"density\": 4,\n  \"race\": 1,\n  \"Hispanic\": 0,\n  \"bmi\": 4,\n  \"agefirst\": 1,\n  \"nrelbc\": 2,\n  \"brstproc\": 1,\n  \"lastmamm\": 1,\n  \"surgmeno\": 0,\n  \"hrt\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Stage 2 (FNA cytology)",
+      "item": [
+        {
+          "name": "Stage 2 - malignant example (WDBC row)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('MALIGNANT', () => pm.expect(j.flag).to.eql('MALIGNANT'));",
+                  "pm.test('probability > 0.9', () => pm.expect(j.probability).to.be.above(0.9));",
+                  "pm.test('5 drivers', () => pm.expect(j.top_drivers.length).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage2"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"radius_mean\": 17.99,\n  \"texture_mean\": 10.38,\n  \"perimeter_mean\": 122.8,\n  \"area_mean\": 1001.0,\n  \"smoothness_mean\": 0.1184,\n  \"compactness_mean\": 0.2776,\n  \"concavity_mean\": 0.3001,\n  \"concave_points_mean\": 0.1471,\n  \"symmetry_mean\": 0.2419,\n  \"fractal_dimension_mean\": 0.07871,\n  \"radius_se\": 1.095,\n  \"texture_se\": 0.9053,\n  \"perimeter_se\": 8.589,\n  \"area_se\": 153.4,\n  \"smoothness_se\": 0.006399,\n  \"compactness_se\": 0.04904,\n  \"concavity_se\": 0.05373,\n  \"concave_points_se\": 0.01587,\n  \"symmetry_se\": 0.03003,\n  \"fractal_dimension_se\": 0.006193,\n  \"radius_worst\": 25.38,\n  \"texture_worst\": 17.33,\n  \"perimeter_worst\": 184.6,\n  \"area_worst\": 2019.0,\n  \"smoothness_worst\": 0.1622,\n  \"compactness_worst\": 0.6656,\n  \"concavity_worst\": 0.7119,\n  \"concave_points_worst\": 0.2654,\n  \"symmetry_worst\": 0.4601,\n  \"fractal_dimension_worst\": 0.1189\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stage 2 - benign example (WDBC row)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('BENIGN', () => pm.expect(j.flag).to.eql('BENIGN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage2"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"radius_mean\": 13.54,\n  \"texture_mean\": 14.36,\n  \"perimeter_mean\": 87.46,\n  \"area_mean\": 566.3,\n  \"smoothness_mean\": 0.09779,\n  \"compactness_mean\": 0.08129,\n  \"concavity_mean\": 0.06664,\n  \"concave_points_mean\": 0.04781,\n  \"symmetry_mean\": 0.1885,\n  \"fractal_dimension_mean\": 0.05766,\n  \"radius_se\": 0.2699,\n  \"texture_se\": 0.7886,\n  \"perimeter_se\": 2.058,\n  \"area_se\": 23.56,\n  \"smoothness_se\": 0.008462,\n  \"compactness_se\": 0.0146,\n  \"concavity_se\": 0.02387,\n  \"concave_points_se\": 0.01315,\n  \"symmetry_se\": 0.0198,\n  \"fractal_dimension_se\": 0.0023,\n  \"radius_worst\": 15.11,\n  \"texture_worst\": 19.26,\n  \"perimeter_worst\": 99.7,\n  \"area_worst\": 711.2,\n  \"smoothness_worst\": 0.144,\n  \"compactness_worst\": 0.1773,\n  \"concavity_worst\": 0.239,\n  \"concave_points_worst\": 0.1288,\n  \"symmetry_worst\": 0.2977,\n  \"fractal_dimension_worst\": 0.07259\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stage 2 - missing field is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test('names area_mean', () => pm.expect(j.errors.map(e => e.field)).to.include('area_mean'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage2"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"radius_mean\": 17.99,\n  \"texture_mean\": 10.38,\n  \"perimeter_mean\": 122.8,\n  \"smoothness_mean\": 0.1184,\n  \"compactness_mean\": 0.2776,\n  \"concavity_mean\": 0.3001,\n  \"concave_points_mean\": 0.1471,\n  \"symmetry_mean\": 0.2419,\n  \"fractal_dimension_mean\": 0.07871,\n  \"radius_se\": 1.095,\n  \"texture_se\": 0.9053,\n  \"perimeter_se\": 8.589,\n  \"area_se\": 153.4,\n  \"smoothness_se\": 0.006399,\n  \"compactness_se\": 0.04904,\n  \"concavity_se\": 0.05373,\n  \"concave_points_se\": 0.01587,\n  \"symmetry_se\": 0.03003,\n  \"fractal_dimension_se\": 0.006193,\n  \"radius_worst\": 25.38,\n  \"texture_worst\": 17.33,\n  \"perimeter_worst\": 184.6,\n  \"area_worst\": 2019.0,\n  \"smoothness_worst\": 0.1622,\n  \"compactness_worst\": 0.6656,\n  \"concavity_worst\": 0.7119,\n  \"concave_points_worst\": 0.2654,\n  \"symmetry_worst\": 0.4601,\n  \"fractal_dimension_worst\": 0.1189\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stage 2 - zero radius is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage2"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"radius_mean\": 0,\n  \"texture_mean\": 10.38,\n  \"perimeter_mean\": 122.8,\n  \"area_mean\": 1001.0,\n  \"smoothness_mean\": 0.1184,\n  \"compactness_mean\": 0.2776,\n  \"concavity_mean\": 0.3001,\n  \"concave_points_mean\": 0.1471,\n  \"symmetry_mean\": 0.2419,\n  \"fractal_dimension_mean\": 0.07871,\n  \"radius_se\": 1.095,\n  \"texture_se\": 0.9053,\n  \"perimeter_se\": 8.589,\n  \"area_se\": 153.4,\n  \"smoothness_se\": 0.006399,\n  \"compactness_se\": 0.04904,\n  \"concavity_se\": 0.05373,\n  \"concave_points_se\": 0.01587,\n  \"symmetry_se\": 0.03003,\n  \"fractal_dimension_se\": 0.006193,\n  \"radius_worst\": 25.38,\n  \"texture_worst\": 17.33,\n  \"perimeter_worst\": 184.6,\n  \"area_worst\": 2019.0,\n  \"smoothness_worst\": 0.1622,\n  \"compactness_worst\": 0.6656,\n  \"concavity_worst\": 0.7119,\n  \"concave_points_worst\": 0.2654,\n  \"symmetry_worst\": 0.4601,\n  \"fractal_dimension_worst\": 0.1189\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Stage 1.5 (image)",
+      "item": [
+        {
+          "name": "Stage 1.5 - upload mammogram image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 (model present) or 503 (model not installed yet)', () => pm.expect([200, 503]).to.include(pm.response.code));",
+                  "if (pm.response.code === 200) { const j = pm.response.json(); pm.test('probability in 0-1', () => pm.expect(j.probability).to.be.within(0, 1)); pm.test('valid flag', () => pm.expect(['SUSPICIOUS_REFER_FOR_BIOPSY','LIKELY_BENIGN_MONITOR']).to.include(j.flag)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage1_5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage1_5"
+              ]
+            },
+            "description": "In Postman: Body > form-data > file > pick any PNG/JPEG. sample_lesion.png is a synthetic test image, not a mammogram.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample_lesion.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stage 1.5 - wrong file type is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('415 (or 503 if model not installed)', () => pm.expect([415, 503]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict_stage1_5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "predict_stage1_5"
+              ]
+            },
+            "description": "Uploads a .txt file instead of an image.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "not_an_image.txt"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - OCR (not available)",
+      "item": [
+        {
+          "name": "OCR - returns 501",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('501 not implemented', () => pm.response.to.have.status(501));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ocr-extract",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ocr-extract"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample_lesion.png"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
