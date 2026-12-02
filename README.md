@@ -17,9 +17,9 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements-dev.txt
 uvicorn api.app:app --port 8000
 ```
-Then open **http://localhost:8000/** in a browser. That page is the website: three steps (risk factors, mammogram
-image, lab measurements), with results, warnings and the disclaimer. It talks to the API on the same address, so there is
-nothing else to start and no CORS or environment setup.
+The original single-file demo is available at **http://localhost:8000/**. The React frontend is in `frontend/` and can
+be run separately during development; see its README for the Vite instructions. After building React, FastAPI serves
+the React app from `/` and keeps the original demo as a fallback when no React build is present.
 
 * The ONNX image model is included at `models/stage1_5_efficientnet_v1.onnx`. The page shows which models loaded at the top.
   The health endpoint reports `degraded` if any configured model fails to load.

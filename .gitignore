@@ -5,6 +5,8 @@ __pycache__/
 .venv/
 # Keep local research notebooks and related files out of Git.
 /notebooks/
+frontend/node_modules/
+frontend/dist/
 # The two small tabular models (<1 MB each) ARE committed so the API works offline.
 # Large training exports stay out of Git (they live on Hugging Face). The runtime ONNX model is included:
 *.onnx
